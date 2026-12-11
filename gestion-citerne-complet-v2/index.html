@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Supervision Citerne - ESP32</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f0f4f8; color: #1e293b; text-align: center; padding: 20px; }
+    .conteneur { background: #ffffff; max-width: 480px; margin: auto; padding: 24px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    .etat { font-size: 1.2em; font-weight: bold; padding: 12px; border-radius: 6px; background: #e2e8f0; margin: 12px 0; }
+    .alerte { background: #fee2e2; color: #b91c1c; border: 2px solid #ef4444; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { padding: 8px; border-bottom: 1px solid #cbd5e1; text-align: left; }
+    th { background: #f8fafc; }
+    .note { font-size: 0.85em; color: #64748b; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="conteneur">
+    <h2>Supervision de la Citerne</h2>
+    <p><em>Mode consultation uniquement – Actualisation automatique : 1 s</em></p>
+    <div id="niveau" class="etat">NIVEAU 0</div>
+    <div id="bandeauAlerte" class="etat alerte" style="display:none;">ALERTE : NIVEAU CRITIQUE OU ANOMALIE</div>
+    <table>
+      <tr><th>Équipement</th><th>État</th></tr>
+      <tr><td>Pompe 1 (P1)</td><td id="p1">ARRÊT</td></tr>
+      <tr><td>Pompe 2 (P2)</td><td id="p2">ARRÊT</td></tr>
+      <tr><td>Voyant rouge (V1)</td><td id="v1">ÉTEINT</td></tr>
+      <tr><td>Sirène (BZ1)</td><td id="bz1">ARRÊT</td></tr>
+    </table>
+    <p class="note">Interface consultative BTS CIEL – Option B (API JSON : <code>/api/status</code>)</p>
+  </div>
+  <script>
+    function actualiser() {
+      fetch('/api/status')
+        .then(r => r.json())
+        .then(d => {
+          document.getElementById('niveau').innerText = d.niveau;
+          document.getElementById('p1').innerText = d.p1 ? 'MARCHE' : 'ARRÊT';
+          document.getElementById('p2').innerText = d.p2 ? 'MARCHE' : 'ARRÊT';
+          document.getElementById('v1').innerText = d.v1 ? 'ALLUMÉ' : 'ÉTEINT';
+          document.getElementById('bz1').innerText = d.bz1 ? 'ACTIVÉE' : 'ARRÊT';
+          document.getElementById('bandeauAlerte').style.display = (d.critique || d.erreur) ? 'block' : 'none';
+        })
+        .catch(() => {});
+    }
+    setInterval(actualiser, 1000);
+    actualiser();
+  </script>
+</body>
+</html>
